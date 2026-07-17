@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>カムログガイド オーダー管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F3EC;
+    --ink:#1E2A28;
+    --rail:#2F6B66;
+    --rail-light:#DCEAE8;
+    --amber:#C17817;
+    --amber-light:#F7E7D2;
+    --red:#AC3B3B;
+    --red-light:#F5DEDE;
+    --moss:#3F7A52;
+    --moss-light:#DFEDE2;
+    --line:#DDD6C7;
+    --card:#FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Noto Sans JP',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+  header{
+    position:sticky; top:0; z-index:20;
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+    padding:16px 18px 12px;
+  }
+  .headrow{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  h1{
+    font-family:'Zen Kaku Gothic New',sans-serif;
+    font-weight:900;
+    font-size:19px;
+    margin:0;
+    letter-spacing:.01em;
+  }
+  h1 small{
+    display:block;
+    font-family:'JetBrains Mono',monospace;
+    font-weight:400;
+    font-size:10px;
+    letter-spacing:.12em;
+    color:var(--rail);
+    margin-top:2px;
+  }
+  .addbtn{
+    background:var(--rail);
+    color:#fff;
+    border:none;
+    border-radius:3px;
+    padding:9px 14px;
+    font-family:'Zen Kaku Gothic New',sans-serif;
+    font-weight:700;
+    font-size:13px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .addbtn:active{opacity:.85;}
+  .alertbar{
+    margin-top:10px;
+    background:var(--red-light);
+    border:1px solid var(--red);
+    border-radius:3px;
+    padding:8px 12px;
+    font-size:12.5px;
+    color:var(--red);
+    font-weight:700;
+    display:none;
+    align-items:center;
+    gap:6px;
+  }
+  .alertbar.show{display:flex;}
+  .filters{
+    display:flex; gap:6px; margin-top:12px; overflow-x:auto; padding-bottom:2px;
+  }
+  .filters button{
+    border:1px solid var(--line);
+    background:var(--card);
+    color:var(--ink);
+    font-family:'Noto Sans JP',sans-serif;
+    font-size:12px;
+    padding:6px 11px;
+    border-radius:20px;
+    white-space:nowrap;
+    cursor:pointer;
+  }
+  .filters button.active{
+    background:var(--ink);
+    color:var(--paper);
+    border-color:var(--ink);
+  }
+  main{padding:14px 12px 100px;}
+  .empty{
+    text-align:center;
+    padding:60px 20px;
+    color:#8b8577;
+    font-size:13px;
+  }
+  .case{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-left:4px solid var(--line);
+    border-radius:4px;
+    padding:13px 14px 12px;
+    margin-bottom:10px;
+    cursor:pointer;
+  }
+  .case.overdue{border-left-color:var(--red);}
+  .case.warn{border-left-color:var(--amber);}
+  .case.done{border-left-color:var(--moss); opacity:.72;}
+  .caserow1{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:8px;
+  }
+  .who{font-size:14.5px; font-weight:700;}
+  .clinic{
+    font-size:11px; color:#7a7565; margin-top:2px;
+  }
+  .flag{
+    font-size:10.5px; font-weight:700; padding:3px 7px; border-radius:20px;
+    white-space:nowrap; font-family:'JetBrains Mono',monospace;
+  }
+  .flag.overdue{background:var(--red-light); color:var(--red);}
+  .flag.warn{background:var(--amber-light); color:var(--amber);}
+  .flag.done{background:var(--moss-light); color:var(--moss);}
+  .flag.ok{background:var(--rail-light); color:var(--rail);}
+  .meta{
+    display:flex; gap:14px; margin-top:8px; font-size:11px; color:#6b6656;
+    flex-wrap:wrap;
+  }
+  .meta b{color:var(--ink); font-weight:600;}
+  .rail{
+    display:flex; align-items:center; margin-top:11px; gap:0;
+  }
+  .node-wrap{display:flex; align-items:center; flex:1;}
+  .node{
+    width:16px; height:16px; border-radius:50%;
+    border:2px solid var(--line);
+    background:#fff;
+    flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .node svg{width:9px;height:9px;display:none;}
+  .node.on{background:var(--rail); border-color:var(--rail);}
+  .node.on svg{display:block;}
+  .node.overdue{border-color:var(--red);}
+  .connector{flex:1; height:2px; background:var(--line); margin:0 2px;}
+  .connector.on{background:var(--rail);}
+  .steplabels{
+    display:flex; margin-top:4px;
+  }
+  .steplabels span{
+    flex:1; font-size:9px; text-align:center; color:#9a9584;
+    letter-spacing:.02em;
+  }
+  .steplabels span:first-child{text-align:left; flex:0 0 auto; width:16px;}
+
+  /* Modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(30,42,40,.45);
+    display:none; align-items:flex-end; justify-content:center; z-index:50;
+  }
+  .overlay.show{display:flex;}
+  .sheet{
+    background:var(--paper);
+    width:100%; max-width:520px;
+    max-height:92vh;
+    overflow-y:auto;
+    border-radius:14px 14px 0 0;
+    padding:18px 18px 26px;
+  }
+  .sheet h2{
+    font-family:'Zen Kaku Gothic New',sans-serif;
+    font-size:16px; margin:0 0 14px;
+  }
+  .field{margin-bottom:11px;}
+  .field label{
+    display:block; font-size:11px; color:#7a7565; margin-bottom:4px; font-weight:700;
+  }
+  .field input, .field textarea, .field select{
+    width:100%; border:1px solid var(--line); border-radius:4px;
+    padding:9px 10px; font-size:14px; font-family:'Noto Sans JP',sans-serif;
+    background:#fff; color:var(--ink);
+  }
+  .field select{ appearance:none; -webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a7565' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 10px center; background-size:16px;
+    padding-right:32px;
+  }
+  .field input[type=date]{font-family:'JetBrains Mono',monospace; font-size:13px;}
+  .row2{display:flex; gap:8px;}
+  .row2 > .field{flex:1;}
+  .steps-edit{
+    margin-top:16px; border-top:1px solid var(--line); padding-top:14px;
+  }
+  .step-toggle{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 2px; border-bottom:1px solid var(--line);
+  }
+  .step-toggle:last-child{border-bottom:none;}
+  .step-toggle .label{font-size:13.5px; font-weight:600;}
+  .step-toggle .sub{font-size:10.5px; color:#9a9584; margin-top:1px;}
+  .chk{
+    width:26px; height:26px; border-radius:6px; border:2px solid var(--line);
+    background:#fff; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; flex-shrink:0;
+  }
+  .chk.on{background:var(--rail); border-color:var(--rail);}
+  .chk svg{width:14px;height:14px; display:none; stroke:#fff;}
+  .chk.on svg{display:block;}
+  .btnrow{display:flex; gap:8px; margin-top:18px;}
+  .btnrow button{
+    flex:1; padding:12px; border-radius:4px; font-size:14px; font-weight:700;
+    font-family:'Zen Kaku Gothic New',sans-serif; cursor:pointer; border:none;
+  }
+  .save{background:var(--rail); color:#fff;}
+  .del{background:var(--red-light); color:var(--red);}
+  .cancel{background:transparent; color:#7a7565; border:1px solid var(--line) !important;}
+  .fab{
+    position:fixed; right:16px; bottom:20px; z-index:15;
+    width:52px; height:52px; border-radius:50%;
+    background:var(--rail); color:#fff; border:none;
+    font-size:26px; line-height:52px; text-align:center;
+    box-shadow:0 4px 14px rgba(47,107,102,.4); cursor:pointer;
+  }
+  .toast{
+    position:fixed; top:14px; left:50%; transform:translateX(-50%) translateY(-20px);
+    background:var(--ink); color:#fff; font-size:13px; font-weight:600;
+    padding:10px 18px; border-radius:20px; z-index:80;
+    opacity:0; transition:opacity .25s, transform .25s;
+    pointer-events:none; max-width:88%; text-align:center;
+    box-shadow:0 4px 16px rgba(0,0,0,.25);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast.err{background:var(--red);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="headrow">
+    <h1>カムログガイド管理<small>IMPLANT GUIDE ORDER TRACKER</small></h1>
+    <div style="display:flex; gap:6px;">
+      <button class="addbtn" style="background:#fff; color:var(--rail); border:1px solid var(--rail); padding:8px 10px; font-size:11px;" onclick="exportData()">書出</button>
+      <button class="addbtn" style="background:#fff; color:var(--rail); border:1px solid var(--rail); padding:8px 10px; font-size:11px;" onclick="document.getElementById('importFile').click()">読込</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
+    </div>
+  </div>
+  <div id="alertBar" class="alertbar">⚠️ <span id="alertText"></span></div>
+  <div class="filters">
+    <button data-f="all" class="active">すべて</button>
+    <button data-f="alert">要注意</button>
+    <button data-f="active">進行中</button>
+    <button data-f="done">完了</button>
+  </div>
+</header>
+
+<main id="list"></main>
+
+<button class="fab" onclick="openForm()">＋</button>
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <h2 id="formTitle">新規オーダー</h2>
+    <div class="field"><label>医院</label>
+      <select id="f_clinic">
+        <option value="本院">本院</option>
+        <option value="イースト">イースト</option>
+      </select>
+    </div>
+    <div class="field"><label>担当Dr</label>
+        <select id="f_doctor" onchange="onDoctorChange()">
+          <option value="五十嵐尚美">五十嵐尚美</option>
+          <option value="山田明日美">山田明日美</option>
+          <option value="鈴木千夏">鈴木千夏</option>
+          <option value="井出千愛">井出千愛</option>
+          <option value="田中佑樹">田中佑樹</option>
+          <option value="渡邉京子">渡邉京子</option>
+          <option value="その他">その他（手入力）</option>
+        </select>
+    </div>
+    <div class="field" id="f_doctor_other_wrap" style="display:none;">
+      <label>担当Dr（手入力）</label>
+      <input id="f_doctor_other" placeholder="Dr名を入力">
+    </div>
+    <div class="field"><label>caseID</label><input id="f_caseid" class="mono"></div>
+    <div class="row2">
+      <div class="field"><label>患者名</label><input id="f_patient"></div>
+      <div class="field"><label>部位</label><input id="f_site"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>事前説明日</label><input type="date" id="f_pre"></div>
+      <div class="field"><label>オペ日</label><input type="date" id="f_op"></div>
+    </div>
+    <div class="field"><label>納品予定日</label><input type="date" id="f_deliver"></div>
+    <div class="field"><label>備考</label><textarea id="f_notes" rows="2"></textarea></div>
+
+    <div class="steps-edit">
+      <div class="step-toggle">
+        <div><div class="label">アップロード</div><div class="sub">口腔内スキャン等のデータ送付</div></div>
+        <div class="chk" data-step="upload" onclick="toggleStep('upload')"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+      <div class="step-toggle">
+        <div><div class="label">マッチング</div><div class="sub">スキャンデータとCTのマッチング</div></div>
+        <div class="chk" data-step="matching" onclick="toggleStep('matching')"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+      <div class="step-toggle">
+        <div><div class="label">最終承認</div><div class="sub">ガイド設計の最終確認</div></div>
+        <div class="chk" data-step="approval" onclick="toggleStep('approval')"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+      <div class="step-toggle">
+        <div><div class="label">ガイド着</div><div class="sub">医院にガイドが到着</div></div>
+        <div class="chk" data-step="arrived" onclick="toggleStep('arrived')"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+      <div class="step-toggle">
+        <div><div class="label">納品</div><div class="sub">オペ表への記入まで完了</div></div>
+        <div class="chk" data-step="delivered" onclick="toggleStep('delivered')"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+
+    <div class="btnrow">
+      <button class="cancel" onclick="closeForm()">キャンセル</button>
+      <button class="save" onclick="saveCase()">保存</button>
+    </div>
+    <div class="btnrow" id="delRow" style="display:none;">
+      <button class="del" style="flex:1" onclick="deleteCase()">この案件を削除</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STEPS = ['upload','matching','approval','arrived','delivered'];
+let cases = [];
+let editingId = null;
+let currentFilter = 'all';
+
+function uid(){ return 'c' + Date.now() + Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+
+async function loadCases(){
+  try{
+    const res = await window.storage.get('cases', true);
+    cases = res ? JSON.parse(res.value) : [];
+  }catch(e){ cases = []; }
+  render();
+}
+async function persist(){
+  try{ await window.storage.set('cases', JSON.stringify(cases), true); }
+  catch(e){ console.error('save failed', e); }
+}
+
+// Deadline = earliest of preExplain / opDate that's set. Used to judge urgency.
+function deadlineOf(c){
+  const ds = [c.pre, c.op].filter(Boolean);
+  if(!ds.length) return null;
+  return ds.sort()[0];
+}
+function daysUntil(dateStr){
+  const d = new Date(dateStr+'T00:00:00');
+  const t = new Date(todayStr()+'T00:00:00');
+  return Math.round((d-t)/86400000);
+}
+function isComplete(c){ return STEPS.every(s => c.steps[s]); }
+function stuckAtMatching(c){ return !c.steps.approval; }
+function status(c){
+  if(isComplete(c)) return 'done';
+  const dl = deadlineOf(c);
+  if(!dl) return 'ok';
+  const days = daysUntil(dl);
+  if(days < 0) return 'overdue';
+  if(stuckAtMatching(c) && days <= 7) return 'matching_warn';
+  if(days <= 3) return 'warn';
+  return 'ok';
+}
+function fmtDate(s){
+  if(!s) return '—';
+  const [y,m,d] = s.split('-');
+  return `${m}/${d}`;
+}
+
+function render(){
+  const list = document.getElementById('list');
+  let filtered = cases.filter(c=>{
+    const st = status(c);
+    if(currentFilter==='alert') return st==='overdue'||st==='warn'||st==='matching_warn';
+    if(currentFilter==='active') return st!=='done';
+    if(currentFilter==='done') return st==='done';
+    return true;
+  });
+  filtered.sort((a,b)=>{
+    const da = deadlineOf(a)||'9999-99-99';
+    const db = deadlineOf(b)||'9999-99-99';
+    return da.localeCompare(db);
+  });
+
+  const overdueCount = cases.filter(c=>status(c)==='overdue').length;
+  const alertBar = document.getElementById('alertBar');
+  if(overdueCount>0){
+    alertBar.classList.add('show');
+    document.getElementById('alertText').textContent = `期限超過の案件が ${overdueCount} 件あります。至急ご確認ください。`;
+  } else {
+    alertBar.classList.remove('show');
+  }
+
+  if(filtered.length===0){
+    list.innerHTML = `<div class="empty">該当する案件がありません</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(c=>{
+    const st = status(c);
+    const dl = deadlineOf(c);
+    let flagHtml = '';
+    if(st==='overdue') flagHtml = `<span class="flag overdue">期限超過 ${Math.abs(daysUntil(dl))}日</span>`;
+    else if(st==='matching_warn') flagHtml = `<span class="flag warn">マッチング未完了 残り${daysUntil(dl)}日</span>`;
+    else if(st==='warn') flagHtml = `<span class="flag warn">あと${daysUntil(dl)}日</span>`;
+    else if(st==='done') flagHtml = `<span class="flag done">完了</span>`;
+    else flagHtml = `<span class="flag ok">進行中</span>`;
+
+    const nodesHtml = STEPS.map((s,i)=>{
+      const on = c.steps[s];
+      const overdueNode = st==='overdue' && !on;
+      return (i>0 ? `<div class="connector ${c.steps[STEPS[i-1]] && on ? 'on':''}"></div>` : '') +
+        `<div class="node ${on?'on':''} ${overdueNode?'overdue':''}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>`;
+    }).join('');
+
+    return `
+    <div class="case ${st==='matching_warn' ? 'warn' : st}" onclick="openForm('${c.id}')">
+      <div class="caserow1">
+        <div>
+          <div class="who">${esc(c.patient)||'（患者名未記入）'} <span style="font-weight:400;color:#7a7565;font-size:12px;">${esc(c.site)||''}</span></div>
+          <div class="clinic">${esc(c.clinic)||'—'} ／ ${esc(c.doctor)||'—'}${c.caseid?' ／ ID:'+esc(c.caseid):''}</div>
+        </div>
+        ${flagHtml}
+      </div>
+      <div class="meta">
+        <span>事前説明 <b>${fmtDate(c.pre)}</b></span>
+        <span>オペ日 <b>${fmtDate(c.op)}</b></span>
+        <span>納品予定 <b>${fmtDate(c.deliver)}</b></span>
+      </div>
+      <div class="rail">${nodesHtml}</div>
+      <div class="steplabels"><span></span><span>UP</span><span>マッチング</span><span>承認</span><span>着荷</span><span>納品</span></div>
+    </div>`;
+  }).join('');
+}
+
+function esc(s){
+  if(!s) return '';
+  return s.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+let formSteps = {upload:false, matching:false, approval:false, arrived:false, delivered:false};
+
+function openForm(id){
+  editingId = id || null;
+  const c = id ? cases.find(x=>x.id===id) : null;
+  document.getElementById('formTitle').textContent = c ? '案件を編集' : '新規オーダー';
+  document.getElementById('f_clinic').value = c?.clinic || '本院';
+  const doctorSelect = document.getElementById('f_doctor');
+  const knownDoctors = Array.from(doctorSelect.options).map(o=>o.value).filter(v=>v!=='その他');
+  if(c && c.doctor && !knownDoctors.includes(c.doctor)){
+    doctorSelect.value = 'その他';
+    document.getElementById('f_doctor_other').value = c.doctor;
+  } else {
+    doctorSelect.value = c?.doctor || knownDoctors[0];
+    document.getElementById('f_doctor_other').value = '';
+  }
+  onDoctorChange();
+  document.getElementById('f_caseid').value = c?.caseid || '';
+  document.getElementById('f_patient').value = c?.patient || '';
+  document.getElementById('f_site').value = c?.site || '';
+  document.getElementById('f_pre').value = c?.pre || '';
+  document.getElementById('f_op').value = c?.op || '';
+  document.getElementById('f_deliver').value = c?.deliver || '';
+  document.getElementById('f_notes').value = c?.notes || '';
+  formSteps = c ? {...c.steps} : {upload:false, matching:false, approval:false, arrived:false, delivered:false};
+  renderStepChecks();
+  document.getElementById('delRow').style.display = c ? 'flex' : 'none';
+  const delBtn = document.getElementById('delRow').querySelector('button');
+  delBtn.dataset.armed = '';
+  delBtn.textContent = 'この案件を削除';
+  document.getElementById('overlay').classList.add('show');
+}
+function closeForm(){
+  document.getElementById('overlay').classList.remove('show');
+}
+function onDoctorChange(){
+  const isOther = document.getElementById('f_doctor').value === 'その他';
+  document.getElementById('f_doctor_other_wrap').style.display = isOther ? 'block' : 'none';
+}
+function toggleStep(s){
+  formSteps[s] = !formSteps[s];
+  renderStepChecks();
+}
+function renderStepChecks(){
+  STEPS.forEach(s=>{
+    const el = document.querySelector(`.chk[data-step="${s}"]`);
+    el.classList.toggle('on', !!formSteps[s]);
+  });
+}
+async function saveCase(){
+  const doctorSelectVal = document.getElementById('f_doctor').value;
+  const doctorFinal = doctorSelectVal === 'その他'
+    ? document.getElementById('f_doctor_other').value.trim()
+    : doctorSelectVal;
+  const data = {
+    clinic: document.getElementById('f_clinic').value.trim(),
+    doctor: doctorFinal,
+    caseid: document.getElementById('f_caseid').value.trim(),
+    patient: document.getElementById('f_patient').value.trim(),
+    site: document.getElementById('f_site').value.trim(),
+    pre: document.getElementById('f_pre').value,
+    op: document.getElementById('f_op').value,
+    deliver: document.getElementById('f_deliver').value,
+    notes: document.getElementById('f_notes').value.trim(),
+    steps: {...formSteps}
+  };
+  if(editingId){
+    const idx = cases.findIndex(x=>x.id===editingId);
+    cases[idx] = {...cases[idx], ...data};
+  } else {
+    cases.push({id: uid(), ...data});
+  }
+  await persist();
+  closeForm();
+  render();
+}
+async function deleteCase(){
+  if(!editingId) return;
+  const delBtn = document.getElementById('delRow').querySelector('button');
+  if(!delBtn.dataset.armed){
+    delBtn.dataset.armed = '1';
+    delBtn.textContent = '本当に削除しますか？（もう一度タップ）';
+    setTimeout(()=>{ delBtn.dataset.armed=''; delBtn.textContent='この案件を削除'; }, 3000);
+    return;
+  }
+  delBtn.dataset.armed = '';
+  delBtn.textContent = 'この案件を削除';
+  cases = cases.filter(x=>x.id!==editingId);
+  await persist();
+  closeForm();
+  render();
+}
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(cases, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `camlog_backup_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function showToast(msg, isErr){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('err', !!isErr);
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>{ t.classList.remove('show'); }, 3200);
+}
+function importData(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e)=>{
+    try{
+      const imported = JSON.parse(e.target.result);
+      if(!Array.isArray(imported)) throw new Error('invalid format');
+      const existingIds = new Set(cases.map(c=>c.id));
+      let added = 0;
+      imported.forEach(c=>{
+        if(!c.id || existingIds.has(c.id)) c.id = uid();
+        existingIds.add(c.id);
+        cases.push(c);
+        added++;
+      });
+      await persist();
+      render();
+      showToast(`${added}件を読み込みました`);
+    }catch(err){
+      showToast('読み込みに失敗しました。ファイルを確認してください', true);
+    }
+  };
+  reader.onerror = ()=> showToast('ファイルを読み込めませんでした', true);
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+document.querySelectorAll('.filters button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.f;
+    render();
+  });
+});
+document.getElementById('overlay').addEventListener('click', (e)=>{
+  if(e.target.id==='overlay') closeForm();
+});
+
+loadCases();
+</script>
+</body>
+</html>
